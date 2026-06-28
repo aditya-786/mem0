@@ -140,13 +140,30 @@ class TurbopufferDB(VectorStoreBase):
         if not filters:
             return None
 
+        operator_map = {
+            "eq": "Eq",
+            "ne": "NotEq",
+            "gt": "Gt",
+            "gte": "Gte",
+            "lt": "Lt",
+            "lte": "Lte",
+            "in": "In",
+            "nin": "NotIn",
+            "contains": "Contains",
+            "icontains": "Contains",
+        }
+
         conditions = []
         for key, value in filters.items():
             if isinstance(value, dict):
-                if "gte" in value:
-                    conditions.append((key, "Gte", value["gte"]))
-                if "lte" in value:
-                    conditions.append((key, "Lte", value["lte"]))
+                for op, op_value in value.items():
+                    tpuf_op = operator_map.get(op)
+                    if tpuf_op is None:
+                        logger.warning(
+                            f"Turbopuffer does not support filter operator '{op}'; skipping it for field '{key}'"
+                        )
+                        continue
+                    conditions.append((key, tpuf_op, op_value))
             else:
                 conditions.append((key, "Eq", value))
 

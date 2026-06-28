@@ -276,6 +276,34 @@ class TestConvertFilters:
         assert ("user_id", "Eq", "u1") in conditions
         assert ("score", "Gte", 0.5) in conditions
 
+    def test_gt_lt_operators(self, db):
+        assert db._convert_filters({"score": {"gt": 0.5}}) == ("score", "Gt", 0.5)
+        assert db._convert_filters({"score": {"lt": 0.5}}) == ("score", "Lt", 0.5)
+
+    def test_ne_operator(self, db):
+        assert db._convert_filters({"user_id": {"ne": "u1"}}) == ("user_id", "NotEq", "u1")
+
+    def test_in_nin_operators(self, db):
+        assert db._convert_filters({"user_id": {"in": ["u1", "u2"]}}) == ("user_id", "In", ["u1", "u2"])
+        assert db._convert_filters({"user_id": {"nin": ["u1"]}}) == ("user_id", "NotIn", ["u1"])
+
+    def test_contains_operators(self, db):
+        assert db._convert_filters({"data": {"contains": "movie"}}) == ("data", "Contains", "movie")
+        assert db._convert_filters({"data": {"icontains": "movie"}}) == ("data", "Contains", "movie")
+
+    def test_eq_in_dict_operator(self, db):
+        assert db._convert_filters({"user_id": {"eq": "u1"}}) == ("user_id", "Eq", "u1")
+
+    def test_operator_not_dropped_in_combo(self, db):
+        result = db._convert_filters({"user_id": "u1", "score": {"gt": 0.5}})
+        assert result[0] == "And"
+        conditions = result[1]
+        assert ("user_id", "Eq", "u1") in conditions
+        assert ("score", "Gt", 0.5) in conditions
+
+    def test_unsupported_operator_skipped(self, db):
+        assert db._convert_filters({"score": {"bogus": 1}}) is None
+
 
 # ── search ───────────────────────────────────────────────────────────
 
